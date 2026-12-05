@@ -7,7 +7,7 @@ That repo's `deepal_sdk/docs/reference/intl-api.md` and `mqtt-telemetry.md` are 
 reference; check them before changing anything that talks to Changan.
 
 Status: installed and working on the owner's Homey Pro (firmware 13.5.3) with the real car.
-Current version **0.2.1** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
+Current version **0.3.1** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
 
 ## Layout
 
@@ -49,6 +49,8 @@ sh scripts/install-test.sh [install|run] # install a marked copy (.test id, "(Te
   0 px. Call `Homey.ready()` without a height (manifest height is used) and send the measured
   height with `Homey.setHeight()` after it is visible. Homey caches widget height, so after a
   height bug the widget must be removed and re-added on the dashboard.
+- **`homey app publish` cannot commit** in this folder: its `git add` breaks on the space in
+  `Deepal Homey`. The upload still succeeds; commit the version bump and changelog by hand.
 - **Never uninstall the app** to update it: that deletes the paired car, PIN, login and Flows.
   `homey app install` updates in place.
 - **One login per account:** logging in can sign the official My Changan app out, so the owner uses
