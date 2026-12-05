@@ -47,8 +47,9 @@ whether the car may be woken before PIN commands.
 
 **Live connection (experimental, S05).** A device setting keeps one connection to Changan open, so
 changes arrive within seconds instead of at the next poll. It never wakes the car. Anything the car
-sends that the app does not understand yet (events, alerts, new values) is written to *Messages from
-the car* in the device settings and fires the *The car sent a message* Flow card. The goal is to
+sends that the app does not understand yet (events, unknown services, new values) is written to
+*Messages from the car* in the device settings, without repeats. Events, such as the S05's
+charging notices, also fire the *The car sent a message* Flow card. The goal is to
 find alerts that the My Changan app only shows in its message list, such as an occupant left in the
 car. Wakes and the full read every 30 minutes interrupt the connection for a moment.
 

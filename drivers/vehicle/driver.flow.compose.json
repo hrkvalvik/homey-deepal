@@ -46,8 +46,8 @@
         "no": "Bilen sendte en melding"
       },
       "hint": {
-        "en": "Experimental, needs the live connection in the device settings. Fires for events and alerts the app does not understand yet, with the raw content.",
-        "no": "Eksperimentell, krever direkte tilkobling i enhetsinnstillingene. Utløses for hendelser og varsler appen ikke forstår ennå, med det rå innholdet."
+        "en": "Experimental, needs the live connection in the device settings. Fires for events the car sends, such as charging notices, with the raw content. Everything else is only written to the log in the device settings.",
+        "no": "Eksperimentell, krever direkte tilkobling i enhetsinnstillingene. Utløses for hendelser bilen sender, som ladevarsler, med det rå innholdet. Alt annet skrives bare til loggen i enhetsinnstillingene."
       },
       "tokens": [
         {

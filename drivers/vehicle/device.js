@@ -33,8 +33,11 @@ const LIVE_FULL_READ_MS = 30 * 60 * 1000;
 const LIVE_APPLY_DELAY_MS = 2000;
 const EVENT_LOG_ENTRIES = 30;
 const EVENT_TEXT_MAX = 1500;
+const REPEAT_WINDOW_MS = 10 * 60 * 1000;
 // The car's condition services; anything else on the live connection is logged as an event.
-const CONDITION_SERVICES = new Set(['car_condition', 'BDC_Service', 'BMS_Service', 'OBC_Service', 'THU_Service']);
+const CONDITION_SERVICES = new Set(['car_condition', 'BDC_Service', 'BMS_Service', 'OBC_Service', 'THU_Service', 'troubleDiagonotics']);
+// Timestamps that change in every report; left out when comparing messages.
+const TIMESTAMP_KEYS = new Set(['latestDate', 'lastUpdatedTime', 'dt', 'ts']);
 // Identifiers kept out of the event log and Flow tokens.
 const PRIVATE_KEYS = /^(vin|uid|cid|ruid|did|userId|carId|deviceId|lat|lon|lng|latitude|longitude)$/i;
 
@@ -235,15 +238,17 @@ class VehicleDevice extends Homey.Device {
   async _onLiveMessage({ topic, payload, services, params, condition, newKeys = [] }) {
     const kind = this._topicKind(topic);
     const other = services.filter(item => !item || !CONDITION_SERVICES.has(item.service_code));
+    const eventTopic = /event|msg|strategy|alarm|notice/i.test(kind);
 
-    const isEvent = /event|msg|strategy|alarm|notice/i.test(kind) || !services.length || other.length;
-    if (isEvent) {
-      const content = services.length ? other.length ? other : services : this._withoutEnvelope(payload);
-      await this._reportCarMessage(kind, content);
+    if (other.length || (!services.length && eventTopic)) {
+      const content = other.length ? other : this._withoutEnvelope(payload);
+      // Events always fire the Flow; unknown report services are only logged.
+      const isEvent = eventTopic || other.some(item => item && item.event_code);
+      await this._reportCarMessage(kind, content, { trigger: isEvent });
     }
     if (newKeys.length) {
       const values = Object.fromEntries(newKeys.map(key => [key, params[key]]));
-      await this._reportCarMessage(`${kind} (new values)`, values);
+      await this._reportCarMessage(`${kind} (new values)`, values, { trigger: false });
     }
 
     if (condition) {
@@ -271,14 +276,36 @@ class VehicleDevice extends Homey.Device {
     await this._applyCondition(condition);
   }
 
-  async _reportCarMessage(kind, content) {
-    const text = JSON.stringify(this._redact(content)).slice(0, EVENT_TEXT_MAX);
+  /**
+   * Log a message from the car and, for events, fire the Flow card. A message
+   * identical to the previous one from the same service (timestamps aside) is
+   * skipped for 10 minutes; the car repeats reports in bursts.
+   */
+  async _reportCarMessage(kind, content, { trigger }) {
+    const compact = this._compact(this._redact(content));
     const service = Array.isArray(content)
-      ? [...new Set(content.map(item => item && (item.service_code || item.command_code)).filter(Boolean))].join(', ')
+      ? [...new Set(content.map(item => item && (item.event_code || item.service_code || item.command_code)).filter(Boolean))].join(', ')
       : '';
+    const key = `${kind} ${service}`;
+    const fingerprint = JSON.stringify(compact, (name, value) => (TIMESTAMP_KEYS.has(name) ? undefined : value));
+    this.lastCarMessages = this.lastCarMessages || {};
+    const last = this.lastCarMessages[key];
+    if (last && last.fingerprint === fingerprint && Date.now() - last.at < REPEAT_WINDOW_MS) return;
+    this.lastCarMessages[key] = { fingerprint, at: Date.now() };
+
+    const text = JSON.stringify(compact).slice(0, EVENT_TEXT_MAX);
     this.log('Car message', kind, service, text);
     this._addEventLog(kind, `${service ? `${service} ` : ''}${text}`);
-    await this.carMessageTrigger.trigger(this, { kind, service, text }).catch(this.error);
+    if (trigger) await this.carMessageTrigger.trigger(this, { kind, service, text }).catch(this.error);
+  }
+
+  /** Drop empty fields: the car fills every service item with a dozen nulls. */
+  _compact(value) {
+    if (Array.isArray(value)) return value.map(item => this._compact(item));
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value)
+      .filter(([, item]) => item !== null && item !== undefined && item !== '')
+      .map(([name, item]) => [name, this._compact(item)]));
   }
 
   /** The topic without the `$vdp` prefix and device ids, for example `server/event`. */
