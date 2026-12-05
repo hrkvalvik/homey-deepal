@@ -90,6 +90,15 @@ class DeepalApp extends Homey.App {
     this.homey.flow.getActionCard('set_seat_heat').registerRunListener(run('flowSetSeatHeat'));
     this.homey.flow.getActionCard('set_steering_wheel_heat').registerRunListener(run('flowSetSteeringWheelHeat'));
 
+    // Named cards: the dropdown picks one part or light, or "any".
+    const matches = key => async (args, state) => args[key] === 'any' || args[key] === state[key];
+    this.homey.flow.getDeviceTriggerCard('opening_opened').registerRunListener(matches('part'));
+    this.homey.flow.getDeviceTriggerCard('opening_closed').registerRunListener(matches('part'));
+    this.homey.flow.getDeviceTriggerCard('warning_light_turned_on').registerRunListener(matches('light'));
+    this.homey.flow.getDeviceTriggerCard('warning_light_turned_off').registerRunListener(matches('light'));
+    this.homey.flow.getConditionCard('opening_is_open').registerRunListener(async args => args.device.isOpen(args.part));
+    this.homey.flow.getConditionCard('warning_light_is_on').registerRunListener(async args => args.device.isWarningLightOn(args.light));
+
     this.homey.flow.getConditionCard('is_charging').registerRunListener(async args => args.device.getCapabilityValue('ev_charging_state') === 'plugged_in_charging');
     this.homey.flow.getConditionCard('is_plugged_in').registerRunListener(async args => {
       const state = args.device.getCapabilityValue('ev_charging_state');

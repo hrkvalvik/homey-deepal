@@ -59,16 +59,20 @@ car. Wakes and the full read every 30 minutes interrupt the connection for a mom
 
 - Charging started
 - Charging stopped
-- A dashboard warning light turned on (gives the light's name as a tag)
+- Doors / hood, trunk, windows (or any of them) opened, or closed
+- A chosen warning light (or any) turned on, or turned off, including the tire pressure warning
 - The car sent a message (experimental, needs the live connection; gives the channel, service and
   raw content as tags)
-- Homey's built-in cards for each capability, such as battery level changed, locked changed, or a
-  door opened
+- Homey's built-in cards for each capability, such as battery level changed or locked changed.
+  Homey names the cards for doors, trunk, windows and warning lights only "Contact alarm" and
+  "Generic alarm", so use the named cards above instead.
 
 **And** (conditions)
 
 - Is / is not charging
 - Is / is not plugged in
+- Doors / hood, trunk, windows (or any) is / is not open
+- A chosen warning light (or any) is / is not on
 
 **Then** (actions)
 

@@ -54,6 +54,18 @@ const WARNING_LIGHTS = [
   { key: 'keyBatteryLow', capability: 'alarm_generic.key_battery', title: { en: 'Key fob battery low', no: 'Lavt batteri i nøkkelen' } },
 ];
 
+// The named Flow cards: Homey's own cards for these sub-capabilities all read
+// "Generic alarm" / "Contact alarm", so each gets an id the dropdowns use.
+const OPENINGS = {
+  doors: { capability: 'alarm_contact.doors', title: { en: 'Doors / hood', no: 'Dører / panser' } },
+  trunk: { capability: 'alarm_contact.trunk', title: { en: 'Trunk', no: 'Bagasjerom' } },
+  windows: { capability: 'alarm_contact.windows', title: { en: 'Windows', no: 'Vinduer' } },
+};
+const LIGHTS = {
+  tire_pressure: { capability: TIRE_ALARM_CAPABILITY, title: { en: 'Tire pressure warning', no: 'Dekktrykkvarsel' } },
+  ...Object.fromEntries(WARNING_LIGHTS.map(({ capability, title }) => [capability.replace('alarm_generic.', ''), { capability, title }])),
+};
+
 class VehicleDevice extends Homey.Device {
 
   async onInit() {
@@ -84,6 +96,8 @@ class VehicleDevice extends Homey.Device {
     }
     this.warningLightTrigger = this.homey.flow.getDeviceTriggerCard('warning_light_on');
     this.carMessageTrigger = this.homey.flow.getDeviceTriggerCard('car_message_received');
+    this.namedTriggers = Object.fromEntries(['opening_opened', 'opening_closed', 'warning_light_turned_on', 'warning_light_turned_off']
+      .map(id => [id, this.homey.flow.getDeviceTriggerCard(id)]));
 
     this.registerCapabilityListener('locked', value => this._runCommand(
       client => client.setLocked(this.vehicleId, value), { pin: true },
@@ -366,8 +380,10 @@ class VehicleDevice extends Homey.Device {
       if (!this.hasCapability(capability)) return;
       const hold = this.holds[capability];
       if (hold && Date.now() < hold.until && hold.value !== value) return;
-      if (this.getCapabilityValue(capability) !== value) {
+      const previous = this.getCapabilityValue(capability);
+      if (previous !== value) {
         await this.setCapabilityValue(capability, value).catch(err => this.error(capability, err.message));
+        await this._fireNamedTriggers(capability, value, previous);
       }
     };
 
@@ -440,14 +456,48 @@ class VehicleDevice extends Homey.Device {
         await this.addCapability(capability);
         await this.setCapabilityOptions(capability, { title }).catch(this.error);
       }
-      const wasOn = this.getCapabilityValue(capability) === true;
-      if (this.getCapabilityValue(capability) !== value) {
+      const previous = this.getCapabilityValue(capability);
+      const wasOn = previous === true;
+      if (previous !== value) {
         await this.setCapabilityValue(capability, value).catch(err => this.error(capability, err.message));
+        await this._fireNamedTriggers(capability, value, previous);
       }
       if (value && !wasOn) {
         await this.warningLightTrigger.trigger(this, { light: this._localized(title) }).catch(this.error);
       }
     }
+  }
+
+  /**
+   * Fire the named "opened/closed" and "warning light on/off" cards. Nothing
+   * fires for the first value after pairing, except a light that is already on.
+   */
+  async _fireNamedTriggers(capability, value, previous) {
+    const opening = Object.entries(OPENINGS).find(([, item]) => item.capability === capability);
+    if (opening && typeof previous === 'boolean') {
+      const [part, { title }] = opening;
+      const card = this.namedTriggers[value ? 'opening_opened' : 'opening_closed'];
+      await card.trigger(this, { part: this._localized(title) }, { part }).catch(this.error);
+      return;
+    }
+    const light = Object.entries(LIGHTS).find(([, item]) => item.capability === capability);
+    if (light && (previous === true || value === true)) {
+      const [id, { title }] = light;
+      const card = this.namedTriggers[value ? 'warning_light_turned_on' : 'warning_light_turned_off'];
+      await card.trigger(this, { light: this._localized(title) }, { light: id }).catch(this.error);
+    }
+  }
+
+  /** For the "… is open" condition card. */
+  isOpen(part) {
+    const parts = part === 'any' ? Object.keys(OPENINGS) : [part];
+    return parts.some(id => OPENINGS[id] && this.hasCapability(OPENINGS[id].capability) && this.getCapabilityValue(OPENINGS[id].capability) === true);
+  }
+
+  /** For the "… is on" condition card. */
+  isWarningLightOn(light) {
+    const ids = light === 'any' ? Object.keys(LIGHTS) : [light];
+    return ids.some(id => LIGHTS[id] && this.hasCapability(LIGHTS[id].capability) && this.getCapabilityValue(LIGHTS[id].capability) === true);
   }
 
   _evChargingState(condition) {

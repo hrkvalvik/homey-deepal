@@ -90,6 +90,7 @@
             }
           }
         ],
+        "deprecated": true,
         "args": [
           {
             "type": "device",
@@ -144,6 +145,392 @@
             "filter": "driver_id=vehicle"
           }
         ]
+      },
+      {
+        "id": "opening_opened",
+        "title": {
+          "en": "Something was opened",
+          "no": "Noe ble åpnet"
+        },
+        "titleFormatted": {
+          "en": "[[part]] opened",
+          "no": "[[part]] ble åpnet"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vehicle"
+          },
+          {
+            "name": "part",
+            "type": "dropdown",
+            "title": {
+              "en": "What",
+              "no": "Hva"
+            },
+            "values": [
+              {
+                "id": "any",
+                "label": {
+                  "en": "A door, the trunk or a window",
+                  "no": "En dør, bagasjerommet eller et vindu"
+                }
+              },
+              {
+                "id": "doors",
+                "label": {
+                  "en": "Doors / hood",
+                  "no": "Dører / panser"
+                }
+              },
+              {
+                "id": "trunk",
+                "label": {
+                  "en": "Trunk",
+                  "no": "Bagasjerom"
+                }
+              },
+              {
+                "id": "windows",
+                "label": {
+                  "en": "Windows",
+                  "no": "Vinduer"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "part",
+            "type": "string",
+            "title": {
+              "en": "What",
+              "no": "Hva"
+            },
+            "example": {
+              "en": "Trunk",
+              "no": "Bagasjerom"
+            }
+          }
+        ]
+      },
+      {
+        "id": "opening_closed",
+        "title": {
+          "en": "Something was closed",
+          "no": "Noe ble lukket"
+        },
+        "titleFormatted": {
+          "en": "[[part]] closed",
+          "no": "[[part]] ble lukket"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vehicle"
+          },
+          {
+            "name": "part",
+            "type": "dropdown",
+            "title": {
+              "en": "What",
+              "no": "Hva"
+            },
+            "values": [
+              {
+                "id": "any",
+                "label": {
+                  "en": "A door, the trunk or a window",
+                  "no": "En dør, bagasjerommet eller et vindu"
+                }
+              },
+              {
+                "id": "doors",
+                "label": {
+                  "en": "Doors / hood",
+                  "no": "Dører / panser"
+                }
+              },
+              {
+                "id": "trunk",
+                "label": {
+                  "en": "Trunk",
+                  "no": "Bagasjerom"
+                }
+              },
+              {
+                "id": "windows",
+                "label": {
+                  "en": "Windows",
+                  "no": "Vinduer"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "part",
+            "type": "string",
+            "title": {
+              "en": "What",
+              "no": "Hva"
+            },
+            "example": {
+              "en": "Trunk",
+              "no": "Bagasjerom"
+            }
+          }
+        ]
+      },
+      {
+        "id": "warning_light_turned_on",
+        "title": {
+          "en": "A warning light turned on",
+          "no": "Et varsellys ble slått på"
+        },
+        "titleFormatted": {
+          "en": "[[light]] turned on",
+          "no": "[[light]] ble slått på"
+        },
+        "hint": {
+          "en": "S05: warning lights are only read while the car is on. The tire pressure warning works on all cars.",
+          "no": "S05: varsellys leses bare mens bilen er på. Dekktrykkvarselet virker på alle biler."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vehicle"
+          },
+          {
+            "name": "light",
+            "type": "dropdown",
+            "title": {
+              "en": "Warning light",
+              "no": "Varsellys"
+            },
+            "values": [
+              {
+                "id": "any",
+                "label": {
+                  "en": "Any warning light",
+                  "no": "Et hvilket som helst varsellys"
+                }
+              },
+              {
+                "id": "tire_pressure",
+                "label": {
+                  "en": "Tire pressure warning",
+                  "no": "Dekktrykkvarsel"
+                }
+              },
+              {
+                "id": "battery_12v",
+                "label": {
+                  "en": "12 V battery warning",
+                  "no": "12 V-batterivarsel"
+                }
+              },
+              {
+                "id": "abs",
+                "label": {
+                  "en": "ABS warning",
+                  "no": "ABS-varsel"
+                }
+              },
+              {
+                "id": "brake",
+                "label": {
+                  "en": "Brake warning",
+                  "no": "Bremsevarsel"
+                }
+              },
+              {
+                "id": "brake_fluid",
+                "label": {
+                  "en": "Brake fluid warning",
+                  "no": "Bremsevæskevarsel"
+                }
+              },
+              {
+                "id": "power_steering",
+                "label": {
+                  "en": "Power steering warning",
+                  "no": "Servostyringsvarsel"
+                }
+              },
+              {
+                "id": "power_limit",
+                "label": {
+                  "en": "Power limit warning",
+                  "no": "Varsel om effektbegrensning"
+                }
+              },
+              {
+                "id": "power_system",
+                "label": {
+                  "en": "Power system warning",
+                  "no": "Varsel om kraftsystem"
+                }
+              },
+              {
+                "id": "traction_battery_low",
+                "label": {
+                  "en": "Traction battery low",
+                  "no": "Lavt nivå på traksjonsbatteri"
+                }
+              },
+              {
+                "id": "key_battery",
+                "label": {
+                  "en": "Key fob battery low",
+                  "no": "Lavt batteri i nøkkelen"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "light",
+            "type": "string",
+            "title": {
+              "en": "Warning light",
+              "no": "Varsellys"
+            },
+            "example": {
+              "en": "ABS warning",
+              "no": "ABS-varsel"
+            }
+          }
+        ]
+      },
+      {
+        "id": "warning_light_turned_off",
+        "title": {
+          "en": "A warning light turned off",
+          "no": "Et varsellys ble slått av"
+        },
+        "titleFormatted": {
+          "en": "[[light]] turned off",
+          "no": "[[light]] ble slått av"
+        },
+        "hint": {
+          "en": "S05: warning lights are only read while the car is on. The tire pressure warning works on all cars.",
+          "no": "S05: varsellys leses bare mens bilen er på. Dekktrykkvarselet virker på alle biler."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vehicle"
+          },
+          {
+            "name": "light",
+            "type": "dropdown",
+            "title": {
+              "en": "Warning light",
+              "no": "Varsellys"
+            },
+            "values": [
+              {
+                "id": "any",
+                "label": {
+                  "en": "Any warning light",
+                  "no": "Et hvilket som helst varsellys"
+                }
+              },
+              {
+                "id": "tire_pressure",
+                "label": {
+                  "en": "Tire pressure warning",
+                  "no": "Dekktrykkvarsel"
+                }
+              },
+              {
+                "id": "battery_12v",
+                "label": {
+                  "en": "12 V battery warning",
+                  "no": "12 V-batterivarsel"
+                }
+              },
+              {
+                "id": "abs",
+                "label": {
+                  "en": "ABS warning",
+                  "no": "ABS-varsel"
+                }
+              },
+              {
+                "id": "brake",
+                "label": {
+                  "en": "Brake warning",
+                  "no": "Bremsevarsel"
+                }
+              },
+              {
+                "id": "brake_fluid",
+                "label": {
+                  "en": "Brake fluid warning",
+                  "no": "Bremsevæskevarsel"
+                }
+              },
+              {
+                "id": "power_steering",
+                "label": {
+                  "en": "Power steering warning",
+                  "no": "Servostyringsvarsel"
+                }
+              },
+              {
+                "id": "power_limit",
+                "label": {
+                  "en": "Power limit warning",
+                  "no": "Varsel om effektbegrensning"
+                }
+              },
+              {
+                "id": "power_system",
+                "label": {
+                  "en": "Power system warning",
+                  "no": "Varsel om kraftsystem"
+                }
+              },
+              {
+                "id": "traction_battery_low",
+                "label": {
+                  "en": "Traction battery low",
+                  "no": "Lavt nivå på traksjonsbatteri"
+                }
+              },
+              {
+                "id": "key_battery",
+                "label": {
+                  "en": "Key fob battery low",
+                  "no": "Lavt batteri i nøkkelen"
+                }
+              }
+            ]
+          }
+        ],
+        "tokens": [
+          {
+            "name": "light",
+            "type": "string",
+            "title": {
+              "en": "Warning light",
+              "no": "Varsellys"
+            },
+            "example": {
+              "en": "ABS warning",
+              "no": "ABS-varsel"
+            }
+          }
+        ]
       }
     ],
     "conditions": [
@@ -172,6 +559,171 @@
             "type": "device",
             "name": "device",
             "filter": "driver_id=vehicle"
+          }
+        ]
+      },
+      {
+        "id": "opening_is_open",
+        "title": {
+          "en": "Something !{{is|is not}} open",
+          "no": "Noe !{{er|er ikke}} åpent"
+        },
+        "titleFormatted": {
+          "en": "[[part]] !{{is|is not}} open",
+          "no": "[[part]] !{{er|er ikke}} åpen"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vehicle"
+          },
+          {
+            "name": "part",
+            "type": "dropdown",
+            "title": {
+              "en": "What",
+              "no": "Hva"
+            },
+            "values": [
+              {
+                "id": "any",
+                "label": {
+                  "en": "A door, the trunk or a window",
+                  "no": "En dør, bagasjerommet eller et vindu"
+                }
+              },
+              {
+                "id": "doors",
+                "label": {
+                  "en": "Doors / hood",
+                  "no": "Dører / panser"
+                }
+              },
+              {
+                "id": "trunk",
+                "label": {
+                  "en": "Trunk",
+                  "no": "Bagasjerom"
+                }
+              },
+              {
+                "id": "windows",
+                "label": {
+                  "en": "Windows",
+                  "no": "Vinduer"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "warning_light_is_on",
+        "title": {
+          "en": "A warning light !{{is|is not}} on",
+          "no": "Et varsellys !{{er|er ikke}} på"
+        },
+        "titleFormatted": {
+          "en": "[[light]] !{{is|is not}} on",
+          "no": "[[light]] !{{er|er ikke}} på"
+        },
+        "hint": {
+          "en": "S05: warning lights are only read while the car is on. The tire pressure warning works on all cars.",
+          "no": "S05: varsellys leses bare mens bilen er på. Dekktrykkvarselet virker på alle biler."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vehicle"
+          },
+          {
+            "name": "light",
+            "type": "dropdown",
+            "title": {
+              "en": "Warning light",
+              "no": "Varsellys"
+            },
+            "values": [
+              {
+                "id": "any",
+                "label": {
+                  "en": "Any warning light",
+                  "no": "Et hvilket som helst varsellys"
+                }
+              },
+              {
+                "id": "tire_pressure",
+                "label": {
+                  "en": "Tire pressure warning",
+                  "no": "Dekktrykkvarsel"
+                }
+              },
+              {
+                "id": "battery_12v",
+                "label": {
+                  "en": "12 V battery warning",
+                  "no": "12 V-batterivarsel"
+                }
+              },
+              {
+                "id": "abs",
+                "label": {
+                  "en": "ABS warning",
+                  "no": "ABS-varsel"
+                }
+              },
+              {
+                "id": "brake",
+                "label": {
+                  "en": "Brake warning",
+                  "no": "Bremsevarsel"
+                }
+              },
+              {
+                "id": "brake_fluid",
+                "label": {
+                  "en": "Brake fluid warning",
+                  "no": "Bremsevæskevarsel"
+                }
+              },
+              {
+                "id": "power_steering",
+                "label": {
+                  "en": "Power steering warning",
+                  "no": "Servostyringsvarsel"
+                }
+              },
+              {
+                "id": "power_limit",
+                "label": {
+                  "en": "Power limit warning",
+                  "no": "Varsel om effektbegrensning"
+                }
+              },
+              {
+                "id": "power_system",
+                "label": {
+                  "en": "Power system warning",
+                  "no": "Varsel om kraftsystem"
+                }
+              },
+              {
+                "id": "traction_battery_low",
+                "label": {
+                  "en": "Traction battery low",
+                  "no": "Lavt nivå på traksjonsbatteri"
+                }
+              },
+              {
+                "id": "key_battery",
+                "label": {
+                  "en": "Key fob battery low",
+                  "no": "Lavt batteri i nøkkelen"
+                }
+              }
+            ]
           }
         ]
       }
