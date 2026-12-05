@@ -7,7 +7,7 @@ That repo's `deepal_sdk/docs/reference/intl-api.md` and `mqtt-telemetry.md` are 
 reference; check them before changing anything that talks to Changan.
 
 Status: installed and working on the owner's Homey Pro (firmware 13.5.3) with the real car.
-Current version **0.3.3** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
+Current version **0.3.4** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
 
 ## Layout
 
@@ -75,7 +75,8 @@ sh scripts/install-test.sh [install|run] # install a marked copy (.test id, "(Te
 - Warning lights (and the tire pressure warning) are the custom `deepal_warning.*` capability, not
   `alarm_generic.*`: Homey's automatic cards for alarm sub-capabilities are all titled "Generic
   alarm". `_migrateWarningLights` moves cars paired before 0.3.3. Named When/And cards (dropdowns)
-  cover openings and warning lights.
+  cover openings and warning lights. Homey still makes "… for [duration]" cards for every boolean
+  (custom ones too); they are named through per-capability `insightsTitleTrue/False` options.
 - Widget commands answer immediately; the result arrives as the `deepal:command` realtime event,
   state as `deepal:state`.
 

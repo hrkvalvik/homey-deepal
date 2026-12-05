@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "com.github.hrkvalvik.deepal",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "compatibility": ">=12.4.5",
   "sdk": 3,
   "platforms": [
@@ -1120,18 +1120,42 @@
           "title": {
             "en": "Doors / hood open",
             "no": "Dører / panser åpent"
+          },
+          "insightsTitleTrue": {
+            "en": "Doors / hood open",
+            "no": "Dører / panser åpne"
+          },
+          "insightsTitleFalse": {
+            "en": "Doors / hood closed",
+            "no": "Dører / panser lukket"
           }
         },
         "alarm_contact.trunk": {
           "title": {
             "en": "Trunk open",
             "no": "Bagasjerom åpent"
+          },
+          "insightsTitleTrue": {
+            "en": "Trunk open",
+            "no": "Bagasjerom åpent"
+          },
+          "insightsTitleFalse": {
+            "en": "Trunk closed",
+            "no": "Bagasjerom lukket"
           }
         },
         "alarm_contact.windows": {
           "title": {
             "en": "Windows open",
             "no": "Vinduer åpne"
+          },
+          "insightsTitleTrue": {
+            "en": "Windows open",
+            "no": "Vinduer åpne"
+          },
+          "insightsTitleFalse": {
+            "en": "Windows closed",
+            "no": "Vinduer lukket"
           }
         },
         "deepal_tire_pressure.front_left": {
@@ -1162,6 +1186,14 @@
           "title": {
             "en": "Tire pressure warning",
             "no": "Dekktrykkvarsel"
+          },
+          "insightsTitleTrue": {
+            "en": "Tire pressure warning on",
+            "no": "Dekktrykkvarsel på"
+          },
+          "insightsTitleFalse": {
+            "en": "Tire pressure warning off",
+            "no": "Dekktrykkvarsel av"
           }
         },
         "deepal_seat_heat.driver": {

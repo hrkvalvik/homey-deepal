@@ -58,6 +58,19 @@ const WARNING_LIGHTS = [
   { key: 'keyBatteryLow', capability: 'deepal_warning.key_battery', title: { en: 'Key fob battery low', no: 'Lavt batteri i nøkkelen' } },
 ];
 
+/**
+ * Homey builds the "… for [duration]" Flow cards of on/off values from these
+ * history labels, so each light gets its own ("ABS warning on") instead of
+ * the shared "Warning light on".
+ */
+function warningLightOptions(title) {
+  return {
+    title,
+    insightsTitleTrue: { en: `${title.en} on`, no: `${title.no} på` },
+    insightsTitleFalse: { en: `${title.en} off`, no: `${title.no} av` },
+  };
+}
+
 // The named Flow cards: Homey's own cards for these sub-capabilities all read
 // "Generic alarm" / "Contact alarm", so each gets an id the dropdowns use.
 const OPENINGS = {
@@ -94,11 +107,13 @@ class VehicleDevice extends Homey.Device {
     // Options stored on devices paired earlier lack the translated titles from the manifest.
     for (const [capability, options] of Object.entries(this.driver.manifest.capabilitiesOptions || {})) {
       if (options.title && this.hasCapability(capability)) {
-        await this.setCapabilityOptions(capability, { title: options.title }).catch(this.error);
+        const labels = Object.fromEntries(['title', 'insightsTitleTrue', 'insightsTitleFalse']
+          .filter(key => options[key]).map(key => [key, options[key]]));
+        await this.setCapabilityOptions(capability, labels).catch(this.error);
       }
     }
     for (const { capability, title } of WARNING_LIGHTS) {
-      if (this.hasCapability(capability)) await this.setCapabilityOptions(capability, { title }).catch(this.error);
+      if (this.hasCapability(capability)) await this.setCapabilityOptions(capability, warningLightOptions(title)).catch(this.error);
     }
     this.warningLightTrigger = this.homey.flow.getDeviceTriggerCard('warning_light_on');
     this.carMessageTrigger = this.homey.flow.getDeviceTriggerCard('car_message_received');
@@ -477,7 +492,7 @@ class VehicleDevice extends Homey.Device {
       if (value === null || value === undefined) continue;
       if (!this.hasCapability(capability)) {
         await this.addCapability(capability);
-        await this.setCapabilityOptions(capability, { title }).catch(this.error);
+        await this.setCapabilityOptions(capability, warningLightOptions(title)).catch(this.error);
       }
       const previous = this.getCapabilityValue(capability);
       const wasOn = previous === true;

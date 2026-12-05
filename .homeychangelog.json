@@ -16,5 +16,9 @@
   "0.3.3": {
     "en": "Warning lights are now the app's own values, so the many \"Generic alarm\" Flow cards are gone. Use the named warning light cards instead",
     "no": "Varsellysene er nå appens egne verdier, så de mange «Generell alarm»-kortene er borte. Bruk de navngitte varsellys-kortene i stedet"
+  },
+  "0.3.4": {
+    "en": "Each warning light, the doors, the trunk and the windows now have their own names on the \"on for\" / \"open for\" Flow cards",
+    "no": "Hvert varsellys, dørene, bagasjerommet og vinduene har nå egne navn på «på i» / «åpen i»-kortene i Flow"
   }
 }
