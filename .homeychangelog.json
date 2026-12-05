@@ -8,5 +8,9 @@
   "0.3.1": {
     "en": "New name: Changan Deepal. Experimental live connection (S05) in the device settings: changes arrive within seconds, and messages from the car can trigger a Flow",
     "no": "Nytt navn: Changan Deepal. Eksperimentell direkte tilkobling (S05) i enhetsinnstillingene: endringer kommer i løpet av sekunder, og meldinger fra bilen kan starte en Flow"
+  },
+  "0.3.2": {
+    "en": "Clearly named Flow cards for doors, trunk, windows and each warning light. The car message card now only fires for real events from the car",
+    "no": "Tydelig navngitte Flow-kort for dører, bagasjerom, vinduer og hvert varsellys. Kortet for meldinger fra bilen utløses nå bare for ekte hendelser fra bilen"
   }
 }

@@ -7,7 +7,7 @@ That repo's `deepal_sdk/docs/reference/intl-api.md` and `mqtt-telemetry.md` are 
 reference; check them before changing anything that talks to Changan.
 
 Status: installed and working on the owner's Homey Pro (firmware 13.5.3) with the real car.
-Current version **0.3.1** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
+Current version **0.3.2** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
 
 ## Layout
 
