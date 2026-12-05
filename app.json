@@ -97,6 +97,53 @@
             "filter": "driver_id=vehicle"
           }
         ]
+      },
+      {
+        "id": "car_message_received",
+        "title": {
+          "en": "The car sent a message",
+          "no": "Bilen sendte en melding"
+        },
+        "hint": {
+          "en": "Experimental, needs the live connection in the device settings. Fires for events and alerts the app does not understand yet, with the raw content.",
+          "no": "Eksperimentell, krever direkte tilkobling i enhetsinnstillingene. Utløses for hendelser og varsler appen ikke forstår ennå, med det rå innholdet."
+        },
+        "tokens": [
+          {
+            "name": "kind",
+            "type": "string",
+            "title": {
+              "en": "Channel",
+              "no": "Kanal"
+            },
+            "example": "server/event"
+          },
+          {
+            "name": "service",
+            "type": "string",
+            "title": {
+              "en": "Service",
+              "no": "Tjeneste"
+            },
+            "example": "BDC_Service"
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "title": {
+              "en": "Content",
+              "no": "Innhold"
+            },
+            "example": "[{\"service_code\":\"…\"}]"
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=vehicle"
+          }
+        ]
       }
     ],
     "conditions": [
@@ -684,6 +731,41 @@
                 "en": "min",
                 "no": "min"
               }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Live connection (experimental)",
+            "no": "Direkte tilkobling (eksperimentell)"
+          },
+          "children": [
+            {
+              "id": "live_connection",
+              "type": "checkbox",
+              "label": {
+                "en": "Keep a live connection to the car",
+                "no": "Hold en direkte tilkobling til bilen"
+              },
+              "hint": {
+                "en": "S05 only. Keeps one connection to Changan open so changes arrive within seconds, and logs any message or alert the car sends that the app does not know yet. It does not wake the car. Wakes and some polls briefly interrupt it.",
+                "no": "Kun S05. Holder én tilkobling til Changan åpen, slik at endringer kommer i løpet av sekunder, og logger meldinger og varsler fra bilen som appen ikke kjenner ennå. Den vekker ikke bilen. Oppvåkning og noen oppdateringer avbryter den kort."
+              },
+              "value": false
+            },
+            {
+              "id": "event_log",
+              "type": "textarea",
+              "label": {
+                "en": "Messages from the car",
+                "no": "Meldinger fra bilen"
+              },
+              "hint": {
+                "en": "Filled in by the app, newest first. Clear it to start over.",
+                "no": "Fylles inn av appen, nyeste først. Tøm feltet for å begynne på nytt."
+              },
+              "value": ""
             }
           ]
         }

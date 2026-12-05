@@ -45,6 +45,13 @@ Add the car as a device and it gets these:
 The device settings let you set the poll interval, the climate run time, the remote-control PIN, and
 whether the car may be woken before PIN commands.
 
+**Live connection (experimental, S05).** A device setting keeps one connection to Changan open, so
+changes arrive within seconds instead of at the next poll. It never wakes the car. Anything the car
+sends that the app does not understand yet (events, alerts, new values) is written to *Messages from
+the car* in the device settings and fires the *The car sent a message* Flow card. The goal is to
+find alerts that the My Changan app only shows in its message list, such as an occupant left in the
+car. Wakes and the full read every 30 minutes interrupt the connection for a moment.
+
 ### Flow cards
 
 **When** (triggers)
@@ -52,6 +59,8 @@ whether the car may be woken before PIN commands.
 - Charging started
 - Charging stopped
 - A dashboard warning light turned on (gives the light's name as a tag)
+- The car sent a message (experimental, needs the live connection; gives the channel, service and
+  raw content as tags)
 - Homey's built-in cards for each capability, such as battery level changed, locked changed, or a
   door opened
 
@@ -184,6 +193,7 @@ Everything is built for and tested with a Deepal S05 in Norway.
 | Other models (S07, E07) | Read through the REST snapshot. Not tested here. |
 | E07 live data over `SDA-MQTT` | Not implemented. |
 | Latin America region | Selectable at login, not tested. |
+| Live connection and car messages | Experimental. Built from upstream's live session; which alerts the car sends is still unknown. |
 | Charge schedule, location, seat ventilation | Not exposed. |
 
 Please report problems as issues. Do not paste tokens, PINs or verification codes in them.
@@ -196,6 +206,17 @@ homey app validate --level publish
 ```
 
 There are no npm dependencies. Everything uses Node's built-in `crypto`, `tls` and `fetch`.
+
+To try changes without touching the published app, install a marked test copy next to it:
+
+```sh
+sh scripts/install-test.sh        # or: sh scripts/install-test.sh run   (live logs)
+```
+
+It is installed as *Changan Deepal (Test)* (`com.github.hrkvalvik.deepal.test`) with an orange
+colour, and its driver, widget and new devices carry "(test)". Both apps log in to Changan on their
+own, so give the test app a different Changan account than the published one, or they sign each
+other out.
 
 ```
 app.js                  The shared account session, Flow card registration, widget API entry points

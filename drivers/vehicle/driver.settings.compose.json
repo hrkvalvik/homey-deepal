@@ -1,46 +1,114 @@
 [
   {
     "type": "group",
-    "label": { "en": "Polling", "no": "Datahenting" },
+    "label": {
+      "en": "Polling",
+      "no": "Datahenting"
+    },
     "children": [
       {
         "id": "poll_interval",
         "type": "number",
-        "label": { "en": "Poll interval", "no": "Oppdateringsintervall" },
-        "hint": { "en": "Minutes between status reads. A normal poll never wakes the car.", "no": "Minutter mellom hver statuslesing. En vanlig lesing vekker aldri bilen." },
+        "label": {
+          "en": "Poll interval",
+          "no": "Oppdateringsintervall"
+        },
+        "hint": {
+          "en": "Minutes between status reads. A normal poll never wakes the car.",
+          "no": "Minutter mellom hver statuslesing. En vanlig lesing vekker aldri bilen."
+        },
         "value": 5,
         "min": 2,
         "max": 120,
-        "units": { "en": "min", "no": "min" }
+        "units": {
+          "en": "min",
+          "no": "min"
+        }
       },
       {
         "id": "allow_wake",
         "type": "checkbox",
-        "label": { "en": "Wake the car before lock, window and trunk commands", "no": "Vekk bilen før lås-, vindus- og bagasjeromskommandoer" },
-        "hint": { "en": "Only for MQTT cars (S05). Wakes are limited to one every 5 minutes to protect the 12 V battery.", "no": "Kun for MQTT-biler (S05). Oppvåkning er begrenset til én hvert 5. minutt for å skåne 12 V-batteriet." },
+        "label": {
+          "en": "Wake the car before lock, window and trunk commands",
+          "no": "Vekk bilen før lås-, vindus- og bagasjeromskommandoer"
+        },
+        "hint": {
+          "en": "Only for MQTT cars (S05). Wakes are limited to one every 5 minutes to protect the 12 V battery.",
+          "no": "Kun for MQTT-biler (S05). Oppvåkning er begrenset til én hvert 5. minutt for å skåne 12 V-batteriet."
+        },
         "value": true
       }
     ]
   },
   {
     "type": "group",
-    "label": { "en": "Remote control", "no": "Fjernkontroll" },
+    "label": {
+      "en": "Remote control",
+      "no": "Fjernkontroll"
+    },
     "children": [
       {
         "id": "control_pin",
         "type": "password",
-        "label": { "en": "Remote-control PIN", "no": "PIN-kode for fjernkontroll" },
-        "hint": { "en": "The 6-digit PIN created in the My Changan app with the account Homey signs in with. Required to lock/unlock and open windows or trunk. It is verified when saved.", "no": "Den 6-sifrede PIN-koden som er opprettet i My Changan-appen med kontoen Homey logger inn med. Kreves for å låse/låse opp og åpne vinduer eller bagasjerom. Den kontrolleres når den lagres." },
+        "label": {
+          "en": "Remote-control PIN",
+          "no": "PIN-kode for fjernkontroll"
+        },
+        "hint": {
+          "en": "The 6-digit PIN created in the My Changan app with the account Homey signs in with. Required to lock/unlock and open windows or trunk. It is verified when saved.",
+          "no": "Den 6-sifrede PIN-koden som er opprettet i My Changan-appen med kontoen Homey logger inn med. Kreves for å låse/låse opp og åpne vinduer eller bagasjerom. Den kontrolleres når den lagres."
+        },
         "value": ""
       },
       {
         "id": "climate_runtime",
         "type": "number",
-        "label": { "en": "Climate run time", "no": "Kjøretid for klima" },
+        "label": {
+          "en": "Climate run time",
+          "no": "Kjøretid for klima"
+        },
         "value": 30,
         "min": 5,
         "max": 30,
-        "units": { "en": "min", "no": "min" }
+        "units": {
+          "en": "min",
+          "no": "min"
+        }
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "label": {
+      "en": "Live connection (experimental)",
+      "no": "Direkte tilkobling (eksperimentell)"
+    },
+    "children": [
+      {
+        "id": "live_connection",
+        "type": "checkbox",
+        "label": {
+          "en": "Keep a live connection to the car",
+          "no": "Hold en direkte tilkobling til bilen"
+        },
+        "hint": {
+          "en": "S05 only. Keeps one connection to Changan open so changes arrive within seconds, and logs any message or alert the car sends that the app does not know yet. It does not wake the car. Wakes and some polls briefly interrupt it.",
+          "no": "Kun S05. Holder én tilkobling til Changan åpen, slik at endringer kommer i løpet av sekunder, og logger meldinger og varsler fra bilen som appen ikke kjenner ennå. Den vekker ikke bilen. Oppvåkning og noen oppdateringer avbryter den kort."
+        },
+        "value": false
+      },
+      {
+        "id": "event_log",
+        "type": "textarea",
+        "label": {
+          "en": "Messages from the car",
+          "no": "Meldinger fra bilen"
+        },
+        "hint": {
+          "en": "Filled in by the app, newest first. Clear it to start over.",
+          "no": "Fylles inn av appen, nyeste først. Tøm feltet for å begynne på nytt."
+        },
+        "value": ""
       }
     ]
   }

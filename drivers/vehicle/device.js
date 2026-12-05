@@ -27,6 +27,17 @@ const STEERING_CAPABILITY = 'deepal_steering_wheel_heat';
 // reports that disagree are ignored for this long.
 const COMMAND_HOLD_MS = 3 * 60 * 1000;
 
+// Live connection: a full MQTT read still happens this often, live reports fill the gaps.
+const LIVE_FULL_READ_MS = 30 * 60 * 1000;
+// Live reports arrive in bursts while the car is awake; apply them together.
+const LIVE_APPLY_DELAY_MS = 2000;
+const EVENT_LOG_ENTRIES = 30;
+const EVENT_TEXT_MAX = 1500;
+// The car's condition services; anything else on the live connection is logged as an event.
+const CONDITION_SERVICES = new Set(['car_condition', 'BDC_Service', 'BMS_Service', 'OBC_Service', 'THU_Service']);
+// Identifiers kept out of the event log and Flow tokens.
+const PRIVATE_KEYS = /^(vin|uid|cid|ruid|did|userId|carId|deviceId|lat|lon|lng|latitude|longitude)$/i;
+
 // Only S05 (MQTT) cars report these, so they are added the first time a value arrives.
 const WARNING_LIGHTS = [
   { key: 'battery12v', capability: 'alarm_generic.battery_12v', title: { en: '12 V battery warning', no: '12 V-batterivarsel' } },
@@ -48,6 +59,8 @@ class VehicleDevice extends Homey.Device {
     this.lastActionAt = {};
     this.polling = false;
     this.holds = {};
+    this.stopListener = null;
+    this.lastFullReadAt = 0;
 
     // Cars paired with an older version lack these capabilities.
     for (const capability of [
@@ -67,6 +80,7 @@ class VehicleDevice extends Homey.Device {
       if (this.hasCapability(capability)) await this.setCapabilityOptions(capability, { title }).catch(this.error);
     }
     this.warningLightTrigger = this.homey.flow.getDeviceTriggerCard('warning_light_on');
+    this.carMessageTrigger = this.homey.flow.getDeviceTriggerCard('car_message_received');
 
     this.registerCapabilityListener('locked', value => this._runCommand(
       client => client.setLocked(this.vehicleId, value), { pin: true },
@@ -81,6 +95,7 @@ class VehicleDevice extends Homey.Device {
 
     this._schedulePolling();
     this.homey.setTimeout(() => this.poll(), 2000);
+    this.homey.setTimeout(() => this._updateListener(), 10000);
   }
 
   get vehicleId() {
@@ -112,10 +127,18 @@ class VehicleDevice extends Homey.Device {
     if (changedKeys.includes('poll_interval')) {
       this.homey.setTimeout(() => this._schedulePolling(), 0);
     }
+    if (changedKeys.includes('live_connection')) {
+      this.homey.setTimeout(() => this._updateListener(), 0);
+    }
   }
 
   async onDeleted() {
     if (this.pollTimer) this.homey.clearInterval(this.pollTimer);
+    this._stopListener();
+  }
+
+  async onUninit() {
+    this._stopListener();
   }
 
   // --- Telemetry -----------------------------------------------------------------
@@ -127,9 +150,13 @@ class VehicleDevice extends Homey.Device {
     try {
       const client = this._client();
       let condition = null;
-      if (this.isMqttVehicle) {
+      if (this.isMqttVehicle && Date.now() - this.lastFullReadAt < LIVE_FULL_READ_MS) {
+        condition = client.getLiveCondition(this.vehicleId);
+      }
+      if (this.isMqttVehicle && !condition) {
         try {
           condition = await client.getMqttCondition(this.vehicleId);
+          this.lastFullReadAt = Date.now();
         } catch (err) {
           this.log('MQTT condition unavailable, using REST snapshot:', err.message);
         }
@@ -166,6 +193,118 @@ class VehicleDevice extends Homey.Device {
         if (rest.seatHeat[seat] !== null) condition.seatHeat[seat] = rest.seatHeat[seat];
       }
     }
+  }
+
+  // --- Live connection (experimental) -------------------------------------------------
+
+  /** Start or stop the always-on MQTT connection to match the setting. */
+  _updateListener() {
+    const wanted = this.isMqttVehicle && Boolean(this.getSetting('live_connection'));
+    if (!wanted) {
+      this._stopListener();
+      return;
+    }
+    if (this.stopListener) return;
+    try {
+      this.stopListener = this._client().startListener(this.vehicleId, {
+        onMessage: message => this._onLiveMessage(message).catch(err => this.error('live message', err.message)),
+        onState: (state, err) => {
+          this.log(`Live connection ${state}${err ? `: ${err.message}` : ''}`);
+          if (state === 'error') this._addEventLog('connection', err ? err.message : 'error');
+        },
+      });
+    } catch (err) {
+      this.error('Live connection not started:', err.message);
+      this._addEventLog('connection', err.message);
+    }
+  }
+
+  _stopListener() {
+    if (this.stopListener) this.stopListener();
+    this.stopListener = null;
+    if (this.liveApplyTimer) this.homey.clearTimeout(this.liveApplyTimer);
+    this.liveApplyTimer = null;
+  }
+
+  /**
+   * One message from the live connection. Condition reports update the
+   * device; everything else (events, messages, unknown services) and any
+   * parameter the car has not reported before goes to the event log and the
+   * "Car message received" Flow card, so we can learn what the car sends.
+   */
+  async _onLiveMessage({ topic, payload, services, params, condition, newKeys = [] }) {
+    const kind = this._topicKind(topic);
+    const other = services.filter(item => !item || !CONDITION_SERVICES.has(item.service_code));
+
+    const isEvent = /event|msg|strategy|alarm|notice/i.test(kind) || !services.length || other.length;
+    if (isEvent) {
+      const content = services.length ? other.length ? other : services : this._withoutEnvelope(payload);
+      await this._reportCarMessage(kind, content);
+    }
+    if (newKeys.length) {
+      const values = Object.fromEntries(newKeys.map(key => [key, params[key]]));
+      await this._reportCarMessage(`${kind} (new values)`, values);
+    }
+
+    if (condition) {
+      this.pendingLiveCondition = condition;
+      if (!this.liveApplyTimer) {
+        this.liveApplyTimer = this.homey.setTimeout(() => {
+          this.liveApplyTimer = null;
+          const pending = this.pendingLiveCondition;
+          this.pendingLiveCondition = null;
+          if (pending) this._applyLiveCondition(pending).catch(err => this.error('live apply', err.message));
+        }, LIVE_APPLY_DELAY_MS);
+      }
+    } else if (Object.keys(params).length && !this.polling) {
+      // No full condition to merge into yet: read one.
+      this.homey.setTimeout(() => this.poll(), LIVE_APPLY_DELAY_MS);
+    }
+  }
+
+  /** Live reports carry no trustworthy seat or steering wheel state; keep what the last poll found. */
+  async _applyLiveCondition(condition) {
+    if (this.condition) {
+      condition.steeringWheelHeat = this.condition.steeringWheelHeat;
+      condition.seatHeat = { ...this.condition.seatHeat };
+    }
+    await this._applyCondition(condition);
+  }
+
+  async _reportCarMessage(kind, content) {
+    const text = JSON.stringify(this._redact(content)).slice(0, EVENT_TEXT_MAX);
+    const service = Array.isArray(content)
+      ? [...new Set(content.map(item => item && (item.service_code || item.command_code)).filter(Boolean))].join(', ')
+      : '';
+    this.log('Car message', kind, service, text);
+    this._addEventLog(kind, `${service ? `${service} ` : ''}${text}`);
+    await this.carMessageTrigger.trigger(this, { kind, service, text }).catch(this.error);
+  }
+
+  /** The topic without the `$vdp` prefix and device ids, for example `server/event`. */
+  _topicKind(topic) {
+    const parts = String(topic || '').split('/');
+    if (parts[0] !== '$vdp') return parts.join('/');
+    return parts.slice(1).filter(part => part !== parts[1]).join('/') || 'unknown';
+  }
+
+  _withoutEnvelope(payload) {
+    const { b, did, sers, rs, ...rest } = payload || {};
+    return rest;
+  }
+
+  _redact(value) {
+    if (Array.isArray(value)) return value.map(item => this._redact(item));
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, PRIVATE_KEYS.test(key) ? '…' : this._redact(item)]));
+  }
+
+  /** Newest first, in the device settings, so the owner can read it in the Homey app. */
+  _addEventLog(kind, text) {
+    const time = new Date().toLocaleString(this.homey.i18n.getLanguage(), { timeZone: this.homey.clock.getTimezone() });
+    const entries = String(this.getSetting('event_log') || '').split('\n\n').filter(Boolean);
+    entries.unshift(`${time} ${kind}: ${text}`);
+    this.setSettings({ event_log: entries.slice(0, EVENT_LOG_ENTRIES).join('\n\n') }).catch(err => this.error('event log', err.message));
   }
 
   /** Wake an S05 and wait for a fresh report, respecting the per-vehicle cooldown. */

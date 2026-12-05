@@ -7,7 +7,7 @@ const tls = require('tls');
 const nodeCrypto = require('crypto');
 const DeepalClient = require('../lib/DeepalClient');
 const { aesCbcEncrypt, aesCbcDecrypt, canonicalString } = require('../lib/crypto');
-const { parsePublish } = require('../lib/mqtt');
+const { parsePublish, connackKeepalive } = require('../lib/mqtt');
 
 /** Replace fetch with a fake gateway; `routes` maps a path suffix to a handler(body, headers). */
 function fakeGateway(routes) {
@@ -86,8 +86,8 @@ test('an auth rejection refreshes the session once and retries', async () => {
 });
 
 /** A plain-TCP fake of the CA broker that speaks just enough MQTT 5 for the S05 exchange. */
-function startFakeBroker(secretKey, conditionParams) {
-  const seen = { connect: null, publishes: [] };
+function startFakeBroker(secretKey, conditionParams, { onLogin = null } = {}) {
+  const seen = { connect: null, connects: 0, publishes: [] };
   const server = net.createServer(socket => {
     let buffer = Buffer.alloc(0);
     socket.on('data', chunk => {
@@ -120,6 +120,7 @@ function startFakeBroker(secretKey, conditionParams) {
       const type = first >> 4;
       if (type === 1) {
         seen.connect = body;
+        seen.connects += 1;
         socket.write(Buffer.from([0x20, 0x03, 0x00, 0x00, 0x00]));
       } else if (type === 8) {
         socket.write(Buffer.from([0x90, 0x04, body[0], body[1], 0x00, 0x01]));
@@ -128,6 +129,7 @@ function startFakeBroker(secretKey, conditionParams) {
         seen.publishes.push({ topic, payload });
         if (topic.endsWith('/client/loginout')) {
           publish('$vdp/DEV1/server/loginout', { r: payload.r, rs: [{ service_code: 'login', params: { secretKey } }] });
+          if (onLogin) setTimeout(() => onLogin(publish, seen.connects), 50);
         } else if (topic.endsWith('/properties/get/req')) {
           const requested = aesCbcDecrypt(payload.sers, secretKey, payload.r);
           assert.strictEqual(requested[0].service_code, 'car_condition');
@@ -142,13 +144,16 @@ function startFakeBroker(secretKey, conditionParams) {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, seen })));
 }
 
-test('S05 MQTT exchange: CA bootstrap, broker login, encrypted condition', async t => {
-  const secretKey = 'abcdef0123456789';
-  const params = {
-    lastUpdatedTime: '2026-10-20T08:00:00Z', soc: 71, remainedPowerMile: 300, totalOdometer: 5000, ChrgSts: 0,
-    driverDoor: 0, passengerDoor: 0, leftRearDoor: 0, rightRearDoor: 0, trunk: 0, driverDoorLock: 0, vehicleTemperature: 19,
-  };
-  const { server, port, seen } = await startFakeBroker(secretKey, params);
+const SECRET_KEY = 'abcdef0123456789';
+const CONDITION_PARAMS = {
+  lastUpdatedTime: '2026-10-20T08:00:00Z', soc: 71, remainedPowerMile: 300, totalOdometer: 5000, ChrgSts: 0,
+  driverDoor: 0, passengerDoor: 0, leftRearDoor: 0, rightRearDoor: 0, trunk: 0, driverDoorLock: 0, vehicleTemperature: 19,
+};
+
+/** Start the fake broker and point the gateway and tls.connect at it. */
+async function fakeS05(t, options) {
+  const broker = await startFakeBroker(SECRET_KEY, CONDITION_PARAMS, options);
+  const { server, port } = broker;
   t.after(() => server.close());
 
   // The fake broker is plain TCP; make tls.connect hand back a TCP socket.
@@ -178,7 +183,11 @@ test('S05 MQTT exchange: CA bootstrap, broker login, encrypted condition', async
       return { authToken: 'mqtt-password' };
     },
   });
+  return broker;
+}
 
+test('S05 MQTT exchange: CA bootstrap, broker login, encrypted condition', async t => {
+  const { seen } = await fakeS05(t);
   const client = new DeepalClient({ session: { accessToken: 'a', refreshToken: 'r', userId: 'user-1' } });
   const condition = await client.getMqttCondition('car-9');
   assert.strictEqual(condition.source, 'mqtt');
@@ -219,4 +228,58 @@ test('seat heating sends only the requested seats; off is switch 0 without a lev
     { command: 'steering_wheel_heating', open: true },
   ]);
   assert.ok(sent.every(body => body.sign && body.seriralNo === 'SN' && body.vehicleId === 'car-1' && !('rcToken' in body)));
+});
+
+test('the live listener passes on events and merges reports, and yields to a poll', async t => {
+  const { seen } = await fakeS05(t, {
+    onLogin: (publish, connects) => {
+      if (connects !== 2) return; // the first session is the poll, the second the listener
+      publish('$vdp/DEV1/DEV1/server/event', { mt: 'event', sers: [{ service_code: 'cabin_alert', params: { level: 1, vin: 'SECRET' } }] });
+      const r = 'CAR9_1';
+      publish('$vdp/CAR9/properties/report', { r, rs: aesCbcEncrypt([{ service_code: 'car_condition', params: { soc: 64 } }], SECRET_KEY, r) });
+    },
+  });
+  const client = new DeepalClient({ session: { accessToken: 'a', refreshToken: 'r', userId: 'user-1' } });
+  await client.getMqttCondition('car-9');
+
+  const messages = [];
+  const states = [];
+  let gotBoth;
+  const both = new Promise(resolve => { gotBoth = resolve; });
+  const stop = client.startListener('car-9', {
+    onMessage: message => {
+      messages.push(message);
+      if (messages.length === 2) gotBoth();
+    },
+    onState: state => states.push(state),
+  });
+  t.after(stop);
+  await both;
+
+  const event = messages.find(m => m.topic.endsWith('/server/event'));
+  assert.strictEqual(event.services[0].service_code, 'cabin_alert');
+  assert.strictEqual(event.condition, null);
+  const report = messages.find(m => m.topic.endsWith('/properties/report'));
+  assert.deepStrictEqual(report.params, { soc: 64 });
+  assert.deepStrictEqual(report.newKeys, []);
+  assert.strictEqual(report.condition.socPercent, 64);
+  assert.strictEqual(report.condition.rangeKm, 300, 'values from the full read are kept');
+  assert.ok(client.isListening('car-9'));
+  assert.strictEqual(client.getLiveCondition('car-9').socPercent, 64);
+
+  // A poll takes the session over; the listener reconnects after it.
+  await client.getMqttCondition('car-9');
+  for (let i = 0; i < 50 && !(seen.connects >= 4 && client.isListening('car-9')); i++) await new Promise(r => setTimeout(r, 100));
+  assert.ok(seen.connects >= 4, `listener reconnected (connects: ${seen.connects})`);
+  assert.ok(client.isListening('car-9'));
+  assert.deepStrictEqual(states.slice(0, 2), ['connected', 'disconnected']);
+
+  stop();
+  assert.strictEqual(client.isListening('car-9'), false);
+});
+
+test('CONNACK server keep alive is read from the properties', () => {
+  // flags, reason, properties length 6: receive maximum (0x21, 2 bytes), server keep alive (0x13) = 30
+  assert.strictEqual(connackKeepalive(Buffer.from([0, 0, 6, 0x21, 0, 10, 0x13, 0, 30])), 30);
+  assert.strictEqual(connackKeepalive(Buffer.from([0, 0, 0])), null);
 });

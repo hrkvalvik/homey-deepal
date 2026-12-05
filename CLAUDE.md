@@ -7,7 +7,7 @@ That repo's `deepal_sdk/docs/reference/intl-api.md` and `mqtt-telemetry.md` are 
 reference; check them before changing anything that talks to Changan.
 
 Status: installed and working on the owner's Homey Pro (firmware 13.5.3) with the real car.
-Current version **0.2.0**.
+Current version **0.2.1** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
 
 ## Layout
 
@@ -36,6 +36,7 @@ npm test                                 # 13 offline tests
 homey app validate --level publish       # must pass
 homey app install                        # install on the Homey (run from macOS Terminal, see below)
 homey app run --remote                   # run on Homey with live logs
+sh scripts/install-test.sh [install|run] # install a marked copy (.test id, "(Test)" name) next to the published app
 ```
 
 ## Things learned the hard way
@@ -63,20 +64,25 @@ homey app run --remote                   # run on Homey with live logs
   - After a confirmed command, disagreeing reports are ignored for 3 minutes (`holds` in device.js).
 - Seat heating "off" must be `switch: 0` **without** a level (a 0 level is rejected).
 - PIN-gated commands (lock, windows, trunk) need the 6-digit remote-control PIN in device settings.
+- **Live connection** (`live_connection` setting, experimental): `DeepalClient.startListener` keeps
+  one MQTT session open. Short sessions (poll, wake) interrupt it and it reconnects after them (the
+  broker allows one session per identity). Unknown events/services/new parameters go to the
+  `event_log` setting and the `car_message_received` trigger. Purpose: find the alerts (e.g. an
+  occupant left behind) that the My Changan app only shows in its in-app message list; the Android
+  app sends no real push notifications.
 - Widget commands answer immediately; the result arrives as the `deepal:command` realtime event,
   state as `deepal:state`.
 
 ## Open items
 
-1. The owner's Homey runs v0.2.0 (confirmed by the owner).
-2. **Driver images** are square crops of the S05 app photo (`assets/images/xlarge.png`), upscaled
-   for the 1000 px size. Replace them if the owner supplies sharper square photos.
+1. Published to the Homey App Store (Test channel first; Live certification submitted by the owner).
+   Images and icons are the owner's own photos and drawings. Homey Cloud is not supported
+   (GitHub issue #1).
+2. **Live connection / car messages** (unreleased): the owner tests it with the test app. Next step
+   is to read the event log after triggering an alert and turn real alerts into proper Flow cards.
 3. Possible next steps the owner was offered: When/And Flow cards for seat and steering wheel
-   heating (only Then cards exist), Flow cards for range and tire pressure thresholds, charge schedule, publishing the GitHub repo (`hrkvalvik/homey-deepal`).
-4. Publishing to the Homey App Store was discussed but not started. Before that: real app `id`
-   (cannot change later), author, support/source URLs, README.txt. Blockers to raise with the
-   owner: Deepal logo and S05 photos are Changan/Deepal's brand assets; the app uses Changan's
-   private API (their app agreement, sections 10(2) and 11(1), limits use to their app).
+   heating (only Then cards exist), Flow cards for range and tire pressure thresholds, charge
+   schedule, front defrost (unverified upstream), seat ventilation.
 
 ## Style
 

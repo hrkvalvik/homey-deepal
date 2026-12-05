@@ -38,6 +38,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "car_message_received",
+      "title": {
+        "en": "The car sent a message",
+        "no": "Bilen sendte en melding"
+      },
+      "hint": {
+        "en": "Experimental, needs the live connection in the device settings. Fires for events and alerts the app does not understand yet, with the raw content.",
+        "no": "Eksperimentell, krever direkte tilkobling i enhetsinnstillingene. Utløses for hendelser og varsler appen ikke forstår ennå, med det rå innholdet."
+      },
+      "tokens": [
+        {
+          "name": "kind",
+          "type": "string",
+          "title": {
+            "en": "Channel",
+            "no": "Kanal"
+          },
+          "example": "server/event"
+        },
+        {
+          "name": "service",
+          "type": "string",
+          "title": {
+            "en": "Service",
+            "no": "Tjeneste"
+          },
+          "example": "BDC_Service"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "title": {
+            "en": "Content",
+            "no": "Innhold"
+          },
+          "example": "[{\"service_code\":\"…\"}]"
+        }
+      ]
     }
   ],
   "conditions": [
