@@ -1,17 +1,21 @@
 {
   "id": "com.github.hrkvalvik.deepal",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "compatibility": ">=12.4.5",
   "sdk": 3,
-  "platforms": ["local"],
+  "platforms": [
+    "local"
+  ],
   "name": {
-    "en": "Changan Deepal (Unofficial)"
+    "en": "Changan Deepal"
   },
   "description": {
     "en": "Keep an eye on your car and control it from your smart home",
     "no": "Hold øye med bilen og styr den fra smarthjemmet"
   },
-  "category": ["climate"],
+  "category": [
+    "climate"
+  ],
   "permissions": [],
   "brandColor": "#20B2AA",
   "images": {
@@ -24,7 +28,9 @@
   },
   "contributors": {
     "developers": [
-      { "name": "Sunek0 and the ha-deepal-alternative contributors" }
+      {
+        "name": "Sunek0 and the ha-deepal-alternative contributors"
+      }
     ]
   },
   "support": "https://github.com/hrkvalvik/homey-deepal/issues",

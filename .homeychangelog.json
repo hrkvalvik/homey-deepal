@@ -4,5 +4,9 @@
   },
   "0.2.1": {
     "en": "New driver icon"
+  },
+  "0.3.0": {
+    "en": "New name: Changan Deepal. Experimental live connection (S05) in the device settings: changes arrive within seconds, and messages from the car can trigger a Flow",
+    "no": "Nytt navn: Changan Deepal. Eksperimentell direkte tilkobling (S05) i enhetsinnstillingene: endringer kommer i løpet av sekunder, og meldinger fra bilen kan starte en Flow"
   }
 }
