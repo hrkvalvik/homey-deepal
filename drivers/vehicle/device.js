@@ -20,7 +20,11 @@ const TIRE_CAPABILITIES = {
   rearLeft: 'deepal_tire_pressure.rear_left',
   rearRight: 'deepal_tire_pressure.rear_right',
 };
-const TIRE_ALARM_CAPABILITY = 'alarm_generic.tire_pressure';
+const TIRE_ALARM_CAPABILITY = 'deepal_warning.tire_pressure';
+// Up to 0.3.2 the warning lights were Homey alarms (alarm_generic.*), whose
+// automatic Flow cards all read "Generic alarm"; they are moved on init.
+const OLD_WARNING_PREFIX = 'alarm_generic.';
+const WARNING_PREFIX = 'deepal_warning.';
 const SEAT_CAPABILITIES = { driver: 'deepal_seat_heat.driver', passenger: 'deepal_seat_heat.passenger' };
 const STEERING_CAPABILITY = 'deepal_steering_wheel_heat';
 // After a confirmed change the car can keep reporting the old value for a while;
@@ -43,15 +47,15 @@ const PRIVATE_KEYS = /^(vin|uid|cid|ruid|did|userId|carId|deviceId|lat|lon|lng|l
 
 // Only S05 (MQTT) cars report these, so they are added the first time a value arrives.
 const WARNING_LIGHTS = [
-  { key: 'battery12v', capability: 'alarm_generic.battery_12v', title: { en: '12 V battery warning', no: '12 V-batterivarsel' } },
-  { key: 'abs', capability: 'alarm_generic.abs', title: { en: 'ABS warning', no: 'ABS-varsel' } },
-  { key: 'brake', capability: 'alarm_generic.brake', title: { en: 'Brake warning', no: 'Bremsevarsel' } },
-  { key: 'brakeFluid', capability: 'alarm_generic.brake_fluid', title: { en: 'Brake fluid warning', no: 'Bremsevæskevarsel' } },
-  { key: 'eps', capability: 'alarm_generic.power_steering', title: { en: 'Power steering warning', no: 'Servostyringsvarsel' } },
-  { key: 'powerLimit', capability: 'alarm_generic.power_limit', title: { en: 'Power limit warning', no: 'Varsel om effektbegrensning' } },
-  { key: 'powerSystem', capability: 'alarm_generic.power_system', title: { en: 'Power system warning', no: 'Varsel om kraftsystem' } },
-  { key: 'tractionBatteryLow', capability: 'alarm_generic.traction_battery_low', title: { en: 'Traction battery low', no: 'Lavt nivå på traksjonsbatteri' } },
-  { key: 'keyBatteryLow', capability: 'alarm_generic.key_battery', title: { en: 'Key fob battery low', no: 'Lavt batteri i nøkkelen' } },
+  { key: 'battery12v', capability: 'deepal_warning.battery_12v', title: { en: '12 V battery warning', no: '12 V-batterivarsel' } },
+  { key: 'abs', capability: 'deepal_warning.abs', title: { en: 'ABS warning', no: 'ABS-varsel' } },
+  { key: 'brake', capability: 'deepal_warning.brake', title: { en: 'Brake warning', no: 'Bremsevarsel' } },
+  { key: 'brakeFluid', capability: 'deepal_warning.brake_fluid', title: { en: 'Brake fluid warning', no: 'Bremsevæskevarsel' } },
+  { key: 'eps', capability: 'deepal_warning.power_steering', title: { en: 'Power steering warning', no: 'Servostyringsvarsel' } },
+  { key: 'powerLimit', capability: 'deepal_warning.power_limit', title: { en: 'Power limit warning', no: 'Varsel om effektbegrensning' } },
+  { key: 'powerSystem', capability: 'deepal_warning.power_system', title: { en: 'Power system warning', no: 'Varsel om kraftsystem' } },
+  { key: 'tractionBatteryLow', capability: 'deepal_warning.traction_battery_low', title: { en: 'Traction battery low', no: 'Lavt nivå på traksjonsbatteri' } },
+  { key: 'keyBatteryLow', capability: 'deepal_warning.key_battery', title: { en: 'Key fob battery low', no: 'Lavt batteri i nøkkelen' } },
 ];
 
 // The named Flow cards: Homey's own cards for these sub-capabilities all read
@@ -63,7 +67,7 @@ const OPENINGS = {
 };
 const LIGHTS = {
   tire_pressure: { capability: TIRE_ALARM_CAPABILITY, title: { en: 'Tire pressure warning', no: 'Dekktrykkvarsel' } },
-  ...Object.fromEntries(WARNING_LIGHTS.map(({ capability, title }) => [capability.replace('alarm_generic.', ''), { capability, title }])),
+  ...Object.fromEntries(WARNING_LIGHTS.map(({ capability, title }) => [capability.replace(WARNING_PREFIX, ''), { capability, title }])),
 };
 
 class VehicleDevice extends Homey.Device {
@@ -76,6 +80,8 @@ class VehicleDevice extends Homey.Device {
     this.holds = {};
     this.stopListener = null;
     this.lastFullReadAt = 0;
+
+    await this._migrateWarningLights();
 
     // Cars paired with an older version lack these capabilities.
     for (const capability of [
@@ -113,6 +119,23 @@ class VehicleDevice extends Homey.Device {
     this._schedulePolling();
     this.homey.setTimeout(() => this.poll(), 2000);
     this.homey.setTimeout(() => this._updateListener(), 10000);
+  }
+
+  /** Replace the alarm_generic.* warning lights of cars paired before 0.3.3, keeping their values. */
+  async _migrateWarningLights() {
+    for (const capability of this.getCapabilities()) {
+      if (!capability.startsWith(OLD_WARNING_PREFIX)) continue;
+      const replacement = WARNING_PREFIX + capability.slice(OLD_WARNING_PREFIX.length);
+      const value = this.getCapabilityValue(capability);
+      try {
+        if (!this.hasCapability(replacement)) await this.addCapability(replacement);
+        if (typeof value === 'boolean') await this.setCapabilityValue(replacement, value);
+        await this.removeCapability(capability);
+        this.log('Moved', capability, 'to', replacement);
+      } catch (err) {
+        this.error('Warning light migration', capability, err.message);
+      }
+    }
   }
 
   get vehicleId() {

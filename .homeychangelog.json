@@ -12,5 +12,9 @@
   "0.3.2": {
     "en": "Clearly named Flow cards for doors, trunk, windows and each warning light. The car message card now only fires for real events from the car",
     "no": "Tydelig navngitte Flow-kort for dører, bagasjerom, vinduer og hvert varsellys. Kortet for meldinger fra bilen utløses nå bare for ekte hendelser fra bilen"
+  },
+  "0.3.3": {
+    "en": "Warning lights are now the app's own values, so the many \"Generic alarm\" Flow cards are gone. Use the named warning light cards instead",
+    "no": "Varsellysene er nå appens egne verdier, så de mange «Generell alarm»-kortene er borte. Bruk de navngitte varsellys-kortene i stedet"
   }
 }

@@ -1,6 +1,6 @@
 {
   "id": "com.github.hrkvalvik.deepal",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "compatibility": ">=12.4.5",
   "sdk": 3,
   "platforms": [

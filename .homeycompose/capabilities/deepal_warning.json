@@ -1,0 +1,11 @@
+{
+  "type": "boolean",
+  "title": { "en": "Warning light", "no": "Varsellys" },
+  "getable": true,
+  "setable": false,
+  "insights": true,
+  "insightsTitleTrue": { "en": "Warning light on", "no": "Varsellys på" },
+  "insightsTitleFalse": { "en": "Warning light off", "no": "Varsellys av" },
+  "uiComponent": "sensor",
+  "icon": "/assets/capabilities/warning.svg"
+}

@@ -64,8 +64,8 @@ car. Wakes and the full read every 30 minutes interrupt the connection for a mom
 - The car sent a message (experimental, needs the live connection; gives the channel, service and
   raw content as tags)
 - Homey's built-in cards for each capability, such as battery level changed or locked changed.
-  Homey names the cards for doors, trunk, windows and warning lights only "Contact alarm" and
-  "Generic alarm", so use the named cards above instead.
+  Homey names the cards for doors, trunk and windows only "Contact alarm", so use the named cards
+  above instead. The warning lights are the app's own values and have only the named cards.
 
 **And** (conditions)
 
