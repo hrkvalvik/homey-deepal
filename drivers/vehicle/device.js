@@ -711,6 +711,8 @@ class VehicleDevice extends Homey.Device {
       if (result.status === 'failed') {
         throw new Error(this.homey.__('errors.command_failed', { reason: result.message || result.raw?.resultCode || '?' }));
       }
+      // No answer from the car within the wait: it may never have received the command.
+      if (result.status === 'pending') throw new Error(this.homey.__('errors.command_unconfirmed'));
       this.homey.setTimeout(() => this.poll(), 5000);
     } catch (err) {
       await this._handleError(err);

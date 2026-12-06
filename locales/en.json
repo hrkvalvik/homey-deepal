@@ -5,7 +5,8 @@
     "pin_required": "Set the remote-control PIN in the device settings first.",
     "pin_format": "The PIN must be 6 digits.",
     "command_failed": "The car rejected the command (__reason__).",
-    "cooldown": "The car is still running the previous action. Try again in __seconds__ s."
+    "cooldown": "The car is still running the previous action. Try again in __seconds__ s.",
+    "command_unconfirmed": "The car did not confirm the command in time. It may not have received it; check the car and try again."
   },
   "pair": {
     "request_code_first": "Request a verification code first.",

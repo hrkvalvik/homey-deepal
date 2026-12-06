@@ -5,7 +5,8 @@
     "pin_required": "Angi PIN-koden for fjernkontroll i enhetsinnstillingene først.",
     "pin_format": "PIN-koden må være 6 siffer.",
     "command_failed": "Bilen avviste kommandoen (__reason__).",
-    "cooldown": "Bilen utfører fortsatt forrige handling. Prøv igjen om __seconds__ s."
+    "cooldown": "Bilen utfører fortsatt forrige handling. Prøv igjen om __seconds__ s.",
+    "command_unconfirmed": "Bilen bekreftet ikke kommandoen i tide. Den har kanskje ikke mottatt den; sjekk bilen og prøv igjen."
   },
   "pair": {
     "request_code_first": "Be om en bekreftelseskode først.",
