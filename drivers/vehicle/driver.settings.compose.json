@@ -98,6 +98,19 @@
         "value": false
       },
       {
+        "id": "event_filter",
+        "type": "text",
+        "label": {
+          "en": "Hide these events",
+          "no": "Skjul disse hendelsene"
+        },
+        "hint": {
+          "en": "Event codes from the log, separated by commas, for example AbnNotSleepEvent. Hidden events are left out of the log and the \"The car sent a message\" card. The \"The car sent [event]\" card still fires for an event you pick there.",
+          "no": "Hendelseskoder fra loggen, adskilt med komma, for eksempel AbnNotSleepEvent. Skjulte hendelser holdes utenfor loggen og kortet «Bilen sendte en melding». Kortet «Bilen sendte [hendelse]» utløses fortsatt for en hendelse du velger der."
+        },
+        "value": ""
+      },
+      {
         "id": "event_log",
         "type": "textarea",
         "label": {

@@ -445,6 +445,67 @@
           }
         }
       ]
+    },
+    {
+      "id": "car_event_received",
+      "title": {
+        "en": "The car sent an event",
+        "no": "Bilen sendte en hendelse"
+      },
+      "titleFormatted": {
+        "en": "The car sent [[event]]",
+        "no": "Bilen sendte [[event]]"
+      },
+      "hint": {
+        "en": "Experimental, needs the live connection in the device settings. Pick one event, or any. The list grows as the car sends new kinds of events.",
+        "no": "Eksperimentell, krever direkte tilkobling i enhetsinnstillingene. Velg én hendelse, eller hvilken som helst. Listen vokser etter hvert som bilen sender nye typer hendelser."
+      },
+      "args": [
+        {
+          "name": "event",
+          "type": "autocomplete",
+          "title": {
+            "en": "Event",
+            "no": "Hendelse"
+          },
+          "placeholder": {
+            "en": "Any event",
+            "no": "Hvilken som helst hendelse"
+          }
+        }
+      ],
+      "tokens": [
+        {
+          "name": "event",
+          "type": "string",
+          "title": {
+            "en": "Event",
+            "no": "Hendelse"
+          },
+          "example": {
+            "en": "Charging status notice",
+            "no": "Ladestatusvarsel"
+          }
+        },
+        {
+          "name": "code",
+          "type": "string",
+          "title": {
+            "en": "Event code",
+            "no": "Hendelseskode"
+          },
+          "example": "VehChrgDchaStsinfDisRep"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "title": {
+            "en": "Content",
+            "no": "Innhold"
+          },
+          "example": "{\"VehChrgDchaStsinfDis\":4}"
+        }
+      ]
     }
   ],
   "conditions": [

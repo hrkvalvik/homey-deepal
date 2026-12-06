@@ -283,3 +283,24 @@ test('CONNACK server keep alive is read from the properties', () => {
   assert.strictEqual(connackKeepalive(Buffer.from([0, 0, 6, 0x21, 0, 10, 0x13, 0, 30])), 30);
   assert.strictEqual(connackKeepalive(Buffer.from([0, 0, 0])), null);
 });
+
+test('overlapping commands fetch their serial number one at a time', async () => {
+  const { privateKeyPem, publicKey } = require('../lib/crypto').generateLoginKeypair();
+  const order = [];
+  let serial = 0;
+  fakeGateway({
+    '/serial-no/get': async () => {
+      serial += 1;
+      order.push(`serial-${serial}`);
+      await new Promise(resolve => setTimeout(resolve, 20));
+      return nodeCrypto.publicEncrypt(
+        { key: nodeCrypto.createPublicKey(privateKeyPem), padding: nodeCrypto.constants.RSA_PKCS1_PADDING }, Buffer.from(`SN${serial}`),
+      ).toString('base64');
+    },
+    '/control/seats/heat': body => { order.push(`seat-${body.seriralNo}`); return { commandId: 'c1' }; },
+    '/control/steering-wheel/heat': body => { order.push(`wheel-${body.seriralNo}`); return { commandId: 'c2' }; },
+  });
+  const client = new DeepalClient({ session: { accessToken: 'a', refreshToken: 'r', privateKeyPem, publicKey } });
+  await Promise.all([client.setSeatHeat('car-1', { driver: 3 }), client.setSteeringWheelHeat('car-1', true)]);
+  assert.deepStrictEqual(order, ['serial-1', 'seat-SN1', 'serial-2', 'wheel-SN2']);
+});

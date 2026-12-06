@@ -49,7 +49,8 @@ whether the car may be woken before PIN commands.
 changes arrive within seconds instead of at the next poll. It never wakes the car. Anything the car
 sends that the app does not understand yet (events, unknown services, new values) is written to
 *Messages from the car* in the device settings, without repeats. Events, such as the S05's
-charging notices, also fire the *The car sent a message* Flow card. The goal is to
+charging notices, also fire the *The car sent a message* Flow card. Events you list under *Hide
+these events* stay out of the log and that card; bursts of the same event count once. The goal is to
 find alerts that the My Changan app only shows in its message list, such as an occupant left in the
 car. Wakes and the full read every 30 minutes interrupt the connection for a moment.
 
@@ -63,6 +64,8 @@ car. Wakes and the full read every 30 minutes interrupt the connection for a mom
 - A chosen warning light (or any) turned on, or turned off, including the tire pressure warning
 - The car sent a message (experimental, needs the live connection; gives the channel, service and
   raw content as tags)
+- The car sent a chosen event, or any event (experimental, needs the live connection). The list
+  grows as the car sends new kinds of events.
 - Homey's built-in cards for each capability, such as battery level changed or locked changed.
   Homey names the cards for doors, trunk and windows only "Contact alarm", so use the named cards
   above instead. The warning lights are the app's own values and have only the named cards.

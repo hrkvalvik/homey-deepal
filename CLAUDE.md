@@ -7,7 +7,7 @@ That repo's `deepal_sdk/docs/reference/intl-api.md` and `mqtt-telemetry.md` are 
 reference; check them before changing anything that talks to Changan.
 
 Status: installed and working on the owner's Homey Pro (firmware 13.5.3) with the real car.
-Current version **0.3.4** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
+Current version **0.3.5** (published to the Homey App Store as `com.github.hrkvalvik.deepal`).
 
 ## Layout
 
@@ -65,6 +65,10 @@ sh scripts/install-test.sh [install|run] # install a marked copy (.test id, "(Te
     is on (`powerStatusFeedBack != 0`).
   - After a confirmed command, disagreeing reports are ignored for 3 minutes (`holds` in device.js).
 - Seat heating "off" must be `switch: 0` **without** a level (a 0 level is rejected).
+- Commands run one at a time (device queue + client queue): each is signed with a one-time serial
+  number, and a Flow that started several actions together got only one of them through.
+- Known car events: `VehChrgDchaStsinfDisRep` (charging status notice, values 0/1/4 seen) and
+  `AbnNotSleepEvent` (bursts, one per ECU). Name new ones in `CAR_EVENTS` in device.js.
 - PIN-gated commands (lock, windows, trunk) need the 6-digit remote-control PIN in device settings.
 - **Live connection** (`live_connection` setting, experimental): `DeepalClient.startListener` keeps
   one MQTT session open. Short sessions (poll, wake) interrupt it and it reconnects after them (the

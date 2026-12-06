@@ -38,6 +38,14 @@ const LIVE_APPLY_DELAY_MS = 2000;
 const EVENT_LOG_ENTRIES = 30;
 const EVENT_TEXT_MAX = 1500;
 const REPEAT_WINDOW_MS = 10 * 60 * 1000;
+// Events the S05 is known to send. Others show their code until named here.
+const CAR_EVENTS = {
+  VehChrgDchaStsinfDisRep: { en: 'Charging status notice', no: 'Ladestatusvarsel' },
+  AbnNotSleepEvent: { en: 'A control unit did not go to sleep', no: 'En styreenhet sovnet ikke' },
+};
+// Sent once per control unit within seconds; one log entry and Flow per burst.
+const BURST_EVENTS = new Set(['AbnNotSleepEvent']);
+const BURST_WINDOW_MS = 60 * 1000;
 // The car's condition services; anything else on the live connection is logged as an event.
 const CONDITION_SERVICES = new Set(['car_condition', 'BDC_Service', 'BMS_Service', 'OBC_Service', 'THU_Service', 'troubleDiagonotics']);
 // Timestamps that change in every report; left out when comparing messages.
@@ -117,6 +125,7 @@ class VehicleDevice extends Homey.Device {
     }
     this.warningLightTrigger = this.homey.flow.getDeviceTriggerCard('warning_light_on');
     this.carMessageTrigger = this.homey.flow.getDeviceTriggerCard('car_message_received');
+    this.carEventTrigger = this.homey.flow.getDeviceTriggerCard('car_event_received');
     this.namedTriggers = Object.fromEntries(['opening_opened', 'opening_closed', 'warning_light_turned_on', 'warning_light_turned_off']
       .map(id => [id, this.homey.flow.getDeviceTriggerCard(id)]));
 
@@ -292,11 +301,12 @@ class VehicleDevice extends Homey.Device {
     const other = services.filter(item => !item || !CONDITION_SERVICES.has(item.service_code));
     const eventTopic = /event|msg|strategy|alarm|notice/i.test(kind);
 
-    if (other.length || (!services.length && eventTopic)) {
-      const content = other.length ? other : this._withoutEnvelope(payload);
+    for (const item of other.filter(entry => entry && entry.event_code)) await this._handleCarEvent(kind, item);
+    const rest = other.filter(entry => !entry || !entry.event_code);
+    if (rest.length || (!services.length && eventTopic)) {
+      const content = rest.length ? rest : this._withoutEnvelope(payload);
       // Events always fire the Flow; unknown report services are only logged.
-      const isEvent = eventTopic || other.some(item => item && item.event_code);
-      await this._reportCarMessage(kind, content, { trigger: isEvent });
+      await this._reportCarMessage(kind, content, { trigger: eventTopic });
     }
     if (newKeys.length) {
       const values = Object.fromEntries(newKeys.map(key => [key, params[key]]));
@@ -333,11 +343,12 @@ class VehicleDevice extends Homey.Device {
    * identical to the previous one from the same service (timestamps aside) is
    * skipped for 10 minutes; the car repeats reports in bursts.
    */
-  async _reportCarMessage(kind, content, { trigger }) {
+  async _reportCarMessage(kind, content, { trigger, label = null }) {
     const compact = this._compact(this._redact(content));
-    const service = Array.isArray(content)
-      ? [...new Set(content.map(item => item && (item.event_code || item.service_code || item.command_code)).filter(Boolean))].join(', ')
-      : '';
+    let service = label || '';
+    if (!service && Array.isArray(content)) {
+      service = [...new Set(content.map(item => item && (item.event_code || item.service_code || item.command_code)).filter(Boolean))].join(', ');
+    }
     const key = `${kind} ${service}`;
     const fingerprint = JSON.stringify(compact, (name, value) => (TIMESTAMP_KEYS.has(name) ? undefined : value));
     this.lastCarMessages = this.lastCarMessages || {};
@@ -349,6 +360,46 @@ class VehicleDevice extends Homey.Device {
     this.log('Car message', kind, service, text);
     this._addEventLog(kind, `${service ? `${service} ` : ''}${text}`);
     if (trigger) await this.carMessageTrigger.trigger(this, { kind, service, text }).catch(this.error);
+  }
+
+  /**
+   * One event from the car (an item with an event_code). It fires "The car
+   * sent [event]" unless it repeats a burst, and is logged and fires "The car
+   * sent a message" unless the owner hid it in the settings.
+   */
+  async _handleCarEvent(kind, item) {
+    const code = String(item.event_code);
+    const name = CAR_EVENTS[code] ? this._localized(CAR_EVENTS[code]) : code;
+    const seen = this.getStoreValue('seenEvents') || {};
+    if (!seen[code]) {
+      seen[code] = { service: item.service_code || null };
+      await this.setStoreValue('seenEvents', seen).catch(this.error);
+    }
+
+    this.lastEventAt = this.lastEventAt || {};
+    const now = Date.now();
+    if (BURST_EVENTS.has(code) && now - (this.lastEventAt[code] || 0) < BURST_WINDOW_MS) return;
+    this.lastEventAt[code] = now;
+
+    const text = JSON.stringify(this._compact(this._redact(item.params || {}))).slice(0, EVENT_TEXT_MAX);
+    await this.carEventTrigger.trigger(this, { event: name, code, text }, { event: code }).catch(this.error);
+    if (this._hiddenEvents().has(code.toLowerCase())) return;
+    await this._reportCarMessage(kind, item.params || {}, { trigger: true, label: name === code ? code : `${name} (${code})` });
+  }
+
+  _hiddenEvents() {
+    return new Set(String(this.getSetting('event_filter') || '').split(/[\s,;]+/).filter(Boolean).map(code => code.toLowerCase()));
+  }
+
+  /** Choices for the event dropdown: any, the known events, and every event this car has sent. */
+  carEventChoices(query) {
+    const codes = [...new Set([...Object.keys(CAR_EVENTS), ...Object.keys(this.getStoreValue('seenEvents') || {})])];
+    const choices = [
+      { id: 'any', name: this.homey.__('flow.any_event') },
+      ...codes.map(code => ({ id: code, name: CAR_EVENTS[code] ? this._localized(CAR_EVENTS[code]) : code, description: code })),
+    ];
+    const q = String(query || '').toLowerCase();
+    return choices.filter(choice => !q || choice.name.toLowerCase().includes(q) || choice.id.toLowerCase().includes(q));
   }
 
   /** Drop empty fields: the car fills every service item with a dozen nulls. */
@@ -639,7 +690,18 @@ class VehicleDevice extends Homey.Device {
   // --- Commands --------------------------------------------------------------------
 
   /** Send a signed command, wait for the car to confirm and refresh. Throws a readable error. */
-  async _runCommand(send, { pin = false } = {}) {
+  /**
+   * Commands run one at a time: a Flow starts its actions together, and
+   * overlapping commands make the car act on only one of them.
+   */
+  _runCommand(send, options) {
+    const run = () => this._runCommandNow(send, options);
+    const result = (this.commandQueue || Promise.resolve()).then(run, run);
+    this.commandQueue = result.catch(() => {});
+    return result;
+  }
+
+  async _runCommandNow(send, { pin = false } = {}) {
     if (pin && !this.getSetting('control_pin')) throw new Error(this.homey.__('errors.pin_required'));
     if (pin) await this._wakeIfStale();
     try {

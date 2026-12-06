@@ -96,6 +96,9 @@ class DeepalApp extends Homey.App {
     this.homey.flow.getDeviceTriggerCard('opening_closed').registerRunListener(matches('part'));
     this.homey.flow.getDeviceTriggerCard('warning_light_turned_on').registerRunListener(matches('light'));
     this.homey.flow.getDeviceTriggerCard('warning_light_turned_off').registerRunListener(matches('light'));
+    const carEvent = this.homey.flow.getDeviceTriggerCard('car_event_received');
+    carEvent.registerRunListener(async (args, state) => !args.event || args.event.id === 'any' || args.event.id === state.event);
+    carEvent.registerArgumentAutocompleteListener('event', async (query, args) => args.device.carEventChoices(query));
     this.homey.flow.getConditionCard('opening_is_open').registerRunListener(async args => args.device.isOpen(args.part));
     this.homey.flow.getConditionCard('warning_light_is_on').registerRunListener(async args => args.device.isWarningLightOn(args.light));
 

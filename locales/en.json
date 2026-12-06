@@ -27,5 +27,8 @@
       "back": "Resend or change address",
       "subtitle": "Use a <strong>secondary account</strong> shared from your main one: logging in here can sign the official app out, and the other way round."
     }
+  },
+  "flow": {
+    "any_event": "Any event"
   }
 }

@@ -27,5 +27,8 @@
       "back": "Send på nytt eller endre adresse",
       "subtitle": "Bruk en <strong>sekundær konto</strong> som er delt fra hovedkontoen din: innlogging her kan logge ut den offisielle appen, og omvendt."
     }
+  },
+  "flow": {
+    "any_event": "Hvilken som helst hendelse"
   }
 }
